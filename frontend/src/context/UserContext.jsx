@@ -1,48 +1,46 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { apiFetch } from '../api/client';
+import { fetchUsers, updateUser } from '../api/users';
 
 const UserContext = createContext(null);
+const storageKey = 'campusShare.activeUserId';
 
 export function UserProvider({ children }) {
   const [users, setUsers] = useState([]);
-  const [activeUser, setActiveUser] = useState(null);
+  const [selectedId, setSelectedId] = useState(() => localStorage.getItem(storageKey));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const activeUser = users.find(user => user.id === selectedId) ?? users[0] ?? null;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    apiFetch('/users')
-      .then((data) => {
-        if (cancelled) return;
-        const list = Array.isArray(data) ? data : data?.data ?? [];
-        setUsers(list);
-        const savedId = localStorage.getItem('campusShare.activeUserId');
-        const saved = list.find((u) => String(u.id) === String(savedId));
-        setActiveUser(saved ?? list[0] ?? null);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    fetchUsers()
+      .then(list => { if (!cancelled) setUsers(list); })
+      .catch(err => { if (!cancelled) setError(err.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
 
   function selectUser(user) {
-    setActiveUser(user);
-    if (user) localStorage.setItem('campusShare.activeUserId', String(user.id));
-    else localStorage.removeItem('campusShare.activeUserId');
+    setSelectedId(user.id);
+    localStorage.setItem(storageKey, user.id);
+  }
+
+  async function saveProfile(updates) {
+    const saved = await updateUser(activeUser.id, updates);
+    // A late response must never switch the account back.
+    setUsers(list => list.map(user => user.id === saved.id
+      ? { ...user, name: saved.name, bio: saved.bio }
+      : user));
   }
 
   return (
-    <UserContext.Provider value={{ users, activeUser, selectUser, loading, error }}>
+    <UserContext.Provider value={{ users, activeUser, selectUser, saveProfile, loading, error }}>
       {children}
     </UserContext.Provider>
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useUser() {
   const ctx = useContext(UserContext);
   if (!ctx) throw new Error('useUser must be used within UserProvider');

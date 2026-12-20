@@ -1,46 +1,83 @@
-import { Routes, Route, Link } from 'react-router-dom';
+import { Link, Routes, Route } from 'react-router-dom';
 import { useUser } from './context/UserContext';
+import UserSwitcher from './components/UserSwitcher';
+import Profile from './pages/Profile';
+import PublicProfile from './pages/PublicProfile';
+import './members.css';
 
 function Home() {
-  const { activeUser, users, selectUser, loading, error } = useUser();
-
-  if (loading) return <p>Loading users...</p>;
-  if (error) return <p>Error: {error}</p>;
+  const { users, activeUser } = useUser();
 
   return (
-    <main style={{ padding: 24 }}>
-      <h1>CampusShare</h1>
-      <p>Active user: {activeUser ? activeUser.name : 'none'}</p>
-      <select
-        value={activeUser?.id ?? ''}
-        onChange={(e) => {
-          const u = users.find((x) => String(x.id) === e.target.value);
-          if (u) selectUser(u);
-        }}
-      >
-        {users.map((u) => (
-          <option key={u.id} value={u.id}>{u.name}</option>
+    <main className="members">
+      <h1>Campus Members</h1>
+      <p>Active user: {activeUser.name}</p>
+
+      <ul>
+        {users.map(user => (
+          <li key={user.id}>
+            <Link to={`/users/${user.id}`}>
+              {user.name}
+            </Link>
+            <small>{user.roles.join(', ')}</small>
+          </li>
         ))}
-      </select>
-      <p><Link to="/discovery">Go to Discovery (placeholder)</Link></p>
+      </ul>
     </main>
   );
 }
-
 function DiscoveryPlaceholder() {
-  return <main style={{ padding: 24 }}><h1>Discovery</h1><p>Coming soon</p></main>;
-}
-
-function NotFound() {
-  return <main style={{ padding: 24 }}><h1>404</h1><p>Page not found</p></main>;
-}
-
-export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/discovery" element={<DiscoveryPlaceholder />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <main>
+      <h1>Discovery</h1>
+      <p>Coming soon</p>
+    </main>
+  );
+}
+function ProviderPlaceholder() {
+  const { activeUser } = useUser();
+
+  return (
+    <main>
+      {activeUser.roles.includes('provider') ? (
+        <>
+          <h1>My Listings</h1>
+          <p>Coming soon</p>
+        </>
+      ) : (
+        <p>This account cannot offer resources.</p>
+      )}
+    </main>
+  );
+}
+function NotFound() {
+  return (
+    <main>
+      <h1>404</h1>
+      <p>Page not found</p>
+      <Link to="/">Back to Home</Link>
+    </main>
+  );
+}
+export default function App() {
+  const { activeUser, loading, error } = useUser();
+
+  if (loading) return <p>Loading users...</p>;
+  if (error) return <p>Error: {error}</p>;
+  if (!activeUser) return <p>No users available.</p>;
+
+  return (
+    <>
+      <UserSwitcher />
+
+      <Routes key={activeUser.id}>
+        <Route path="/" element={<Home />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/users/:id" element={<PublicProfile />} />
+        <Route path="/discovery" element={<DiscoveryPlaceholder />} />
+        <Route path="/provider" element={<ProviderPlaceholder />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
   );
 }
