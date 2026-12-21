@@ -1,3 +1,4 @@
+import Discovery from './pages/Discovery';
 import { Link, Routes, Route } from 'react-router-dom';
 import { useUser } from './context/UserContext';
 import UserSwitcher from './components/UserSwitcher';
@@ -74,7 +75,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/users/:id" element={<PublicProfile />} />
-        <Route path="/discovery" element={<DiscoveryPlaceholder />} />
+        <Route path="/discovery" element={<Discovery />} />
         <Route path="/provider" element={<ProviderPlaceholder />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
