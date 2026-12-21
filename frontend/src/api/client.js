@@ -20,8 +20,8 @@ export async function apiFetch(path, { method = 'GET', body, userId, headers = {
     let message = `Request failed (${response.status})`;
     try {
       const err = await response.json();
-      if (err?.message) message = err.message;
-      else if (err?.error) message = err.error;
+            const apiMessage = err?.error?.message ?? err?.message;
+            if (typeof apiMessage === 'string') message = apiMessage;
     } catch {
       // ignore parse failure
     }
