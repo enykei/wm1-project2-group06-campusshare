@@ -1,3 +1,4 @@
+import Favourites from './pages/Favourites';
 import ListingDetail from './pages/ListingDetail';
 import Discovery from './pages/Discovery';
 import { Link, Routes, Route } from 'react-router-dom';
@@ -76,6 +77,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/users/:id" element={<PublicProfile />} />
+        <Route path="/favourites" element={<Favourites />} />
         <Route path="/discovery" element={<Discovery />} />
         <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/provider" element={<ProviderPlaceholder />} />
