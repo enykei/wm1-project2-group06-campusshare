@@ -2,6 +2,7 @@ import Favourites from './pages/Favourites';
 import ListingDetail from './pages/ListingDetail';
 import Discovery from './pages/Discovery';
 import ProviderListings from './pages/ProviderListings';
+import ListingForm from './pages/ListingForm';
 import { Link, Routes, Route } from 'react-router-dom';
 import { useUser } from './context/UserContext';
 import UserSwitcher from './components/UserSwitcher';
@@ -30,30 +31,7 @@ function Home() {
     </main>
   );
 }
-function DiscoveryPlaceholder() {
-  return (
-    <main>
-      <h1>Discovery</h1>
-      <p>Coming soon</p>
-    </main>
-  );
-}
-function ProviderPlaceholder() {
-  const { activeUser } = useUser();
 
-  return (
-    <main>
-      {activeUser.roles.includes('provider') ? (
-        <>
-          <h1>My Listings</h1>
-          <p>Coming soon</p>
-        </>
-      ) : (
-        <p>This account cannot offer resources.</p>
-      )}
-    </main>
-  );
-}
 function NotFound() {
   return (
     <main>
@@ -83,6 +61,8 @@ export default function App() {
         <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/provider" element={<ProviderListings />} />
         <Route path="/provider/listings" element={<ProviderListings />} />
+        <Route path="/provider/listings/new" element={<ListingForm />} />
+        <Route path="/provider/listings/:id/edit" element={<ListingForm />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </>
