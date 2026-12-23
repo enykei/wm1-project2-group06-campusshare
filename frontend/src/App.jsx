@@ -1,6 +1,7 @@
 import Favourites from './pages/Favourites';
 import ListingDetail from './pages/ListingDetail';
 import Discovery from './pages/Discovery';
+import ProviderListings from './pages/ProviderListings';
 import { Link, Routes, Route } from 'react-router-dom';
 import { useUser } from './context/UserContext';
 import UserSwitcher from './components/UserSwitcher';
@@ -80,7 +81,8 @@ export default function App() {
         <Route path="/favourites" element={<Favourites />} />
         <Route path="/discovery" element={<Discovery />} />
         <Route path="/listings/:id" element={<ListingDetail />} />
-        <Route path="/provider" element={<ProviderPlaceholder />} />
+        <Route path="/provider" element={<ProviderListings />} />
+        <Route path="/provider/listings" element={<ProviderListings />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </>
