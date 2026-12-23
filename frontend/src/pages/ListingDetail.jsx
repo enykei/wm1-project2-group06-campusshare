@@ -17,9 +17,7 @@ export default function ListingDetail() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-
+   
     Promise.all([
       fetchListingById(id),
       fetchReviewsByListing(id).catch(() => ({ data: [] })),

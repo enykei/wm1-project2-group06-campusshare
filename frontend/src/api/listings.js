@@ -16,3 +16,34 @@ export function fetchListingById(id) {
 export function fetchCategories() {
   return apiFetch('/categories');
 }
+
+
+export function createListing(payload, userId) {
+  return apiFetch('/listings', { method: 'POST', body: payload, userId });
+}
+
+export function updateListing(id, payload, userId) {
+  return apiFetch(`/listings/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: payload,
+    userId,
+  });
+}
+
+
+export function archiveListing(id, userId) {
+  return apiFetch(`/listings/${encodeURIComponent(id)}`, { method: 'DELETE', userId });
+}
+
+
+export async function fetchProviderListings(providerId) {
+  const all = [];
+  for (const status of ['active', 'inactive', 'archived']) {
+    for (let page = 1; ; page++) {
+      const res = await fetchListings({ providerId, status, page, limit: 100 });
+      all.push(...(res?.data ?? []));
+      if (!res?.pagination?.hasNextPage) break;
+    }
+  }
+  return all;
+}
