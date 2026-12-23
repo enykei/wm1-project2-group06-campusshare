@@ -1,0 +1,56 @@
+.saved-page {
+  padding: 24px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.saved-page h1 {
+  margin: 0 0 16px;
+  font-size: 32px;
+  letter-spacing: -1px;
+}
+.saved-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.saved-grid > div {
+  background: white;
+  color: #183153;
+  border: 1px solid #d6e3e6;
+  border-radius: 10px;
+  padding: 16px;
+}
+.saved-grid a {
+  color: #086973;
+}
+.listing-heading {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.favourite-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid #87c9c7;
+  border-radius: 20px;
+  background: #effbf9;
+  color: #075e64;
+  font: 600 14px system-ui;
+  cursor: pointer;
+}
+.favourite-button span {
+  font-size: 20px;
+  line-height: 1;
+}
+.favourite-button:hover {
+  background: #d0f3ef;
+}
+.saved-error button {
+  margin: 8px 8px 0 0;
+}

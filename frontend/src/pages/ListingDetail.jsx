@@ -1,3 +1,4 @@
+import FavouriteButton from '../components/FavouriteButton';
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { fetchListingById, fetchCategories } from '../api/listings';
@@ -93,6 +94,7 @@ export default function ListingDetail() {
     <main style={{ padding: 24, maxWidth: 900, margin: '0 auto' }}>
       <Link to="/discovery">← Back to Discovery</Link>
       <h1>{listing.title}</h1>
+      <FavouriteButton id={listing.id} title={listing.title} />
 
       {listing.images?.length > 0 && (
         <img

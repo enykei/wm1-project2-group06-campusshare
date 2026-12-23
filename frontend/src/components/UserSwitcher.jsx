@@ -10,6 +10,7 @@ export default function UserSwitcher() {
 
       <nav>
         <Link to="/profile">My Profile</Link>
+        <Link to="/favourites">Favourites</Link>
 
         {activeUser.roles.includes('consumer') && (
           <Link to="/discovery">Discover</Link>
