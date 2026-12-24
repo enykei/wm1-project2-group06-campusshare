@@ -1,3 +1,4 @@
+import RequestConfig from './pages/RequestConfig';
 import Favourites from './pages/Favourites';
 import ListingDetail from './pages/ListingDetail';
 import Discovery from './pages/Discovery';
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="/favourites" element={<Favourites />} />
         <Route path="/discovery" element={<Discovery />} />
         <Route path="/listings/:id" element={<ListingDetail />} />
+        <Route path="/listings/:id/request" element={<RequestConfig />} />
         <Route path="/provider" element={<ProviderListings />} />
         <Route path="/provider/listings" element={<ProviderListings />} />
         <Route path="/provider/listings/new" element={<ListingForm />} />

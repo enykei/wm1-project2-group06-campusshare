@@ -47,3 +47,16 @@ export async function fetchProviderListings(providerId) {
   }
   return all;
 }
+
+export function fetchListingAvailability(listingId) {
+  return apiFetch(`/listings/${encodeURIComponent(listingId)}/availability`);
+}
+
+export function checkListingAvailability(listingId, { quantity, startDate, endDate }) {
+  const qs = new URLSearchParams({
+    quantity: String(quantity),
+    startDate,
+    endDate,
+  });
+  return apiFetch(`/listings/${encodeURIComponent(listingId)}/availability/check?${qs.toString()}`);
+}
