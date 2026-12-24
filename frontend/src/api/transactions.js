@@ -11,3 +11,9 @@ export function fetchTransactions(userId, role, page) {
 export function fetchTransactionById(id, userId) {
   return apiFetch('/transactions/' + encodeURIComponent(id), { userId });
 }
+
+export function updateTransactionStatus(id, status, userId) {
+  return apiFetch('/transactions/' + encodeURIComponent(id) + '/status', {
+    method: 'PATCH', userId, body: { status }
+  });
+}
