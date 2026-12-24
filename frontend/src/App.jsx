@@ -1,3 +1,6 @@
+import Transactions from './pages/Transactions';
+import TransactionDetail from './pages/TransactionDetail';
+import './transactions.css';
 import RequestConfig from './pages/RequestConfig';
 import Favourites from './pages/Favourites';
 import ListingDetail from './pages/ListingDetail';
@@ -58,6 +61,8 @@ export default function App() {
         <Route path="/profile" element={<Profile />} />
         <Route path="/users/:id" element={<PublicProfile />} />
         <Route path="/favourites" element={<Favourites />} />
+        <Route path="/transactions" element={<Transactions />} />
+        <Route path="/transactions/:id" element={<TransactionDetail />} />
         <Route path="/discovery" element={<Discovery />} />
         <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/listings/:id/request" element={<RequestConfig />} />

@@ -1,0 +1,34 @@
+.transactions {
+  width: min(92%, 780px);
+  margin: 32px auto;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.transactions h1 { font-size: 32px; letter-spacing: -1px; line-height: 1.3; margin: 18px 0; }
+.transactions nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
+.transactions article {
+  background: white;
+  color: #183153;
+  padding: 20px;
+  margin: 16px 0;
+  border: 1px solid #cbdde2;
+  border-radius: 14px;
+}
+.transactions p { margin: 8px 0; font-size: 16px; }
+.transactions a { color: #08737b; font-weight: 600; }
+.transactions button, .txn-badge {
+  background: #ddf6f2;
+  color: #075e64;
+  border: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font: 600 15px system-ui;
+}
+.transactions button { cursor: pointer; }
+.transactions button:hover, .transactions button[aria-pressed=true] { background: #086b74; color: white; }
+.transactions button:disabled { cursor: wait; opacity: .55; }
+.txn-badge { display: inline-block; margin: 4px 10px; text-transform: capitalize; }
+.txn-summary b, .transactions [role=alert] { color: #af321c; }
+.transactions article h2 { color: #183153; font-size: 22px; margin-top: 24px; }
+.transactions li { padding: 6px 12px; border-left: 2px solid #87c9c7; }
+.transactions li strong { text-transform: capitalize; }
