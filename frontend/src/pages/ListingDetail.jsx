@@ -1,7 +1,7 @@
 import FavouriteButton from '../components/FavouriteButton';
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { fetchListingById, fetchCategories } from '../api/listings';
+import { fetchListingById, fetchCategories, fetchListingAvailability } from '../api/listings';
 import { fetchReviewsByListing } from '../api/reviews';
 import { useUser } from '../context/UserContext';
 
@@ -12,6 +12,7 @@ export default function ListingDetail() {
   const [listing, setListing] = useState(null);
   const [categories, setCategories] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [periods, setPeriods] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -22,9 +23,11 @@ export default function ListingDetail() {
       fetchListingById(id),
       fetchReviewsByListing(id).catch(() => ({ data: [] })),
       fetchCategories().catch(() => ({ data: [] })),
+      fetchListingAvailability(id).catch(() => null),
     ])
-      .then(([listingRes, reviewsRes, catsRes]) => {
+      .then(([listingRes, reviewsRes, catsRes, availRes]) => {
         if (cancelled) return;
+        setPeriods(availRes === null ? null : availRes?.data ?? availRes);
 
         const listingData = listingRes?.data ?? listingRes;
         setListing(listingData);
@@ -120,10 +123,39 @@ export default function ListingDetail() {
         <Link to={`/users/${listing.providerId}`}>{listing.providerId}</Link>
       </div>
 
+      <section style={{ margin: '20px 0', padding: 16, border: '1px solid #ddd', borderRadius: 8 }}>
+        <h2 style={{ marginTop: 0 }}>Availability</h2>
+        {periods === null ? (
+          <p>Could not load availability. Refresh the page to try again.</p>
+        ) : periods.length === 0 ? (
+          <p>No availability periods defined for this listing.</p>
+        ) : (
+          <ul style={{ listStyle: 'none', padding: 0 }}>
+            {periods.map((p) => (
+              <li key={p.id} style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
+                <strong>{p.startDate} → {p.endDate}</strong> — capacity {p.capacity}, available {p.availableQuantity}
+                <span style={{ marginLeft: 8, fontSize: 12 }}>
+                  [{p.status}]
+                  {p.expired ? ' (expired)' : ''}
+                  {p.overdue ? ' (overdue)' : ''}
+                  {p.commitmentConflict ? ' (commitment conflict)' : ''}
+                  {p.requestable ? ' (requestable)' : ' (not requestable)'}
+                </span>
+             </li>
+           ))}
+          </ul>
+        )}
+      </section>
       {/* Request eligibility & actions */}
       <section style={{ margin: '24px 0', padding: 16, border: '1px solid #ddd', borderRadius: 8 }}>
         <h2 style={{ marginTop: 0 }}>Request this resource</h2>
 
+        {listing.expired && (
+          <p style={{ color: '#b91c1c' }}>All availability periods for this listing have expired.</p>
+        )}
+        {listing.availableQuantity === 0 && (
+          <p style={{ color: '#b91c1c' }}>Currently no availability.</p>
+        )}
         {isOwnListing && (
           <p style={{ color: '#b45309' }}>This is your own listing — you cannot request it.</p>
         )}
