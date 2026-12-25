@@ -44,6 +44,7 @@ export default function RequestConfig() {
   const [error, setError] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,7 +119,7 @@ export default function RequestConfig() {
       });
 
     return () => { cancelled = true; };
-  }, [id, listing, startDate, endDate, quantity]);
+ }, [id, listing, startDate, endDate, quantity, refresh]);
 
   if (loading) return <main style={{ padding: 24 }}><p>Loading...</p></main>;
   if (error) return <main style={{ padding: 24 }}><p style={{ color: 'red' }}>Error: {error}</p><Link to={`/listings/${id}`}>Back to listing</Link></main>;
@@ -165,6 +166,11 @@ else if (startDate && endDate && !matchingPeriod) localError = 'Selected dates d
       setSubmitError(err.message);
     } finally {
       setSubmitting(false);
+      try {
+  const latest = await fetchListingAvailability(id);
+  setPeriods(latest?.data ?? latest);
+} catch {}
+setRefresh((n) => n + 1);
     }
   }
 

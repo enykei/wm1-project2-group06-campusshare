@@ -21,6 +21,9 @@ export default function ListingCard({ listing, categoryName }) {
       <div style={{ fontSize: 13, color: '#666' }}>
         Category: {categoryName ?? listing.categoryId} • Condition: {condition}
       </div>
+      {listing.expired && (
+        <div style={{ fontSize: 12, color: '#b91c1c' }}>Expired</div>
+      )}
       <div style={{ fontSize: 13 }}>
         Status: <strong>{listing.requestable === false && (!listing.status || listing.status === 'active') ? 'Unavailable' : listing.status ?? 'active'}</strong>
       </div>

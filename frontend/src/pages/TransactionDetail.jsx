@@ -62,6 +62,14 @@ function Request({ id, userId }) {
     <article>
       {message && <p role="alert">{message}</p>}
       <TransactionSummary transaction={transaction} detailed />
+      {transaction.expired && (
+  <p>
+    {transaction.status === 'pending'
+      ? 'Expired: the confirmation window has closed.'
+      : 'Expired: the rental period ended before collection.'}
+  </p>
+)}
+{transaction.overdue && <p>Overdue: the return date has passed.</p>}
       {actions.length > 0 && (
         <nav aria-label="Request actions">
           {actions.map(([label, status]) => (
