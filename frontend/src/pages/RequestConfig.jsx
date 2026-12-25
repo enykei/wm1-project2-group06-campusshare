@@ -9,6 +9,25 @@ import {
 import { createTransaction } from '../api/transactions';
 import { rentalDays, formatAzn } from '../utils/pricing';
 
+function friendlyReason(reason, requested, available) {
+  switch (reason) {
+    case 'AVAILABILITY_EXPIRED':
+      return 'The start date is in the past or this availability period has expired.';
+    case 'AVAILABILITY_INACTIVE':
+      return 'No active availability period covers these dates.';
+    case 'LISTING_INACTIVE':
+      return 'This listing is not accepting requests.';
+    case 'MAX_RENTAL_DAYS':
+      return 'Exceeds maximum rental duration.';
+    case 'OUTSIDE_AVAILABILITY':
+      return 'Selected dates are outside the allowed availability period.';
+    case 'INSUFFICIENT_CAPACITY':
+      return `Only ${available ?? 0} available for these dates (requested ${requested ?? 0}).`;
+    default:
+      return `Not available: ${reason ?? 'conflict'} (requested ${requested ?? 0}, available ${available ?? 0}).`;
+  }
+}
+
 export default function RequestConfig() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -107,9 +126,17 @@ export default function RequestConfig() {
 
   const isOwnListing = activeUser && String(listing.providerId) === String(activeUser.id);
   const isInactiveOrArchived = listing.status === 'inactive' || listing.status === 'archived';
+  const maxDays = listing.attributes?.maxRentalDays ?? null;
+let localError = null;
+if (startDate && endDate && startDate > endDate) localError = 'End date must be on or after start date.';
+else if (startDate && endDate && maxDays && days > maxDays) localError = `Maximum rental duration is ${maxDays} days.`;
+else if (!Number.isInteger(Number(quantity)) || Number(quantity) < 1) localError = 'Quantity must be a whole number, at least 1.';
+else if (Number(quantity) > listing.quantity) localError = `Quantity cannot exceed ${listing.quantity}.`;
+else if (startDate && endDate && !matchingPeriod) localError = 'Selected dates do not fit inside any active availability period.';
   const canSubmit =
     !isOwnListing &&
     !isInactiveOrArchived &&
+    !localError &&
     check?.available === true &&
     matchingPeriod &&
     days > 0 &&
@@ -207,17 +234,13 @@ export default function RequestConfig() {
           </div>
 
           {checking && <p>Checking availability...</p>}
-          {check && !checking && (
-            <p style={{ color: check.available ? 'green' : 'red' }}>
-              {check.available
-                ? `Available (${check.availableQuantity} available)`
-                : `Not available: ${check.reason ?? 'conflict'} (requested ${check.requestedQuantity ?? quantity}, available ${check.availableQuantity ?? 0})`}
-            </p>
-          )}
-          {!matchingPeriod && startDate && endDate && (
-            <p style={{ color: 'red' }}>
-              Selected dates do not fit inside any active availability period.
-            </p>
+          {localError && <p style={{ color: 'red' }}>{localError}</p>}
+          {!localError && check && !checking && (
+           <p style={{ color: check.available ? 'green' : 'red' }}>
+             {check.available
+               ? `Available (${check.availableQuantity} available)`
+               : friendlyReason(check.reason, check.requestedQuantity ?? quantity, check.availableQuantity)}
+           </p>
           )}
 
           <section style={{ padding: 12, border: '1px solid #ddd', borderRadius: 6 }}>
