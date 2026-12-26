@@ -9,6 +9,7 @@ export default function UserSwitcher() {
       <Link to="/" className="brand">CampusShare</Link>
 
       <nav>
+        <Link to="/dashboard">Dashboard</Link>
         <Link to="/profile">My Profile</Link>
         <Link to="/favourites">Favourites</Link>
         <Link to="/transactions">Transactions</Link>
