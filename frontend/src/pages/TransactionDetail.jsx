@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { fetchTransactionById, updateTransactionStatus } from '../api/transactions';
+import { fetchReviewsByTransaction, createReview, updateReview } from '../api/reviews';
 import TransactionSummary from '../components/TransactionSummary';
 
 export default function TransactionDetail() {
@@ -88,6 +89,9 @@ function Request({ id, userId }) {
           </li>
         ))}
       </ol>
+      {transaction.status === 'completed' && transaction.consumerId === userId && (
+        <Review transaction={transaction} userId={userId} />
+      )}
     </article>
   );
 }
@@ -110,4 +114,110 @@ function allowedActions(transaction, userId) {
   }
   if (status === 'in_progress' && provider) return [['Complete return', 'completed']];
   return [];
+}
+
+function Review({ transaction, userId }) {
+  const [review, setReview] = useState(undefined);
+  const [editing, setEditing] = useState(false);
+  const [rating, setRating] = useState('');
+  const [comment, setComment] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const transactionId = transaction.id;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchReviewsByTransaction(transactionId, userId)
+      .then(({ data }) => {
+        if (!cancelled) setReview(data.find(item => item.transactionId === transactionId) ?? null);
+      })
+      .catch(err => { if (!cancelled) setError(err.message); });
+    return () => { cancelled = true; };
+  }, [transactionId, userId, attempt]);
+
+  function reload() {
+    setReview(undefined);
+    setEditing(false);
+    setError('');
+    setAttempt(value => value + 1);
+  }
+
+  function edit() {
+    setRating(String(review.rating));
+    setComment(review.comment ?? '');
+    setMessage('');
+    setEditing(true);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (saving) return;
+    const score = Number(rating);
+    setMessage('');
+    if (!Number.isInteger(score) || score < 1 || score > 5) {
+      setError('Select a rating from 1 to 5.');
+      return;
+    }
+    setError('');
+    setSaving(true);
+    try {
+      const fields = { rating: score, comment: comment.trim() };
+      const result = review
+        ? await updateReview(review.id, fields, userId)
+        : await createReview({ transactionId, ...fields }, userId);
+      setReview(result.data);
+      setEditing(false);
+      setMessage(review ? 'Review updated.' : 'Review submitted.');
+    } catch (err) {
+      if (err.status === 409) {
+        setMessage(err.message);
+        reload();
+      } else {
+        setError(err.message);
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (review === undefined) {
+    return error ? <p role="alert">{error} <button onClick={reload}>Retry</button></p>
+      : <p role="status">Loading review…</p>;
+  }
+  if (review && review.authorId !== userId) return <p>This request already has a review.</p>;
+  return (
+    <section>
+      <h2>Your review</h2>
+      {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
+      {review && !editing ? (
+        <>
+          <p><strong>{review.rating}/5</strong> {review.comment}</p>
+          <button type="button" onClick={edit}>Edit review</button>
+        </>
+      ) : (
+        <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
+          <label>Rating{' '}
+            <select required disabled={saving} value={rating} onChange={e => setRating(e.target.value)}>
+              <option value="">Select a rating</option>
+              {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}/5</option>)}
+            </select>
+          </label>
+          <label>Comment (optional)
+            <textarea rows={4} maxLength={2000} value={comment} disabled={saving}
+              style={{ width: '100%', boxSizing: 'border-box', display: 'block', padding: 10, font: 'inherit' }}
+              onChange={e => setComment(e.target.value)} />
+          </label>
+          <div>
+            <button disabled={saving}>{saving ? 'Saving…' : review ? 'Save changes' : 'Submit review'}</button>
+            {editing && <button type="button" disabled={saving}
+              onClick={() => { setEditing(false); setError(''); }}>Cancel</button>}
+          </div>
+        </form>
+      )}
+      <p><Link to={'/listings/' + transaction.listingId}>View listing and ratings</Link></p>
+    </section>
+  );
 }
