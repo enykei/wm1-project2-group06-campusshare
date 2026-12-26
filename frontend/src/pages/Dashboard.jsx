@@ -19,6 +19,9 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const [historyStatus, setHistoryStatus] = useState('all');
+  const [historySort, setHistorySort] = useState('newest');
+
   useEffect(() => {
     if (!activeUser) return;
     let cancelled = false;
@@ -71,6 +74,21 @@ export default function Dashboard() {
     () => txns.filter((t) => ['completed', 'rejected', 'withdrawn', 'cancelled'].includes(t.status)),
     [txns]
   );
+
+  const filteredHistory = useMemo(() => {
+    let rows = history;
+    if (historyStatus !== 'all') {
+      rows = rows.filter((t) => t.status === historyStatus);
+    }
+    const sorted = [...rows].sort((a, b) => {
+      if (historySort === 'price') return (b.totalPrice || 0) - (a.totalPrice || 0);
+      if (historySort === 'title') {
+        return (a.listingSnapshot?.title || '').localeCompare(b.listingSnapshot?.title || '');
+      }
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+    return sorted;
+  }, [history, historyStatus, historySort]);
 
   if (loading) return <main style={{ padding: 24 }}><p>Loading dashboard...</p></main>;
   if (error) return <main style={{ padding: 24 }}><p style={{ color: 'red' }}>Error: {error}</p></main>;
@@ -134,11 +152,33 @@ export default function Dashboard() {
       )}
 
       <h2>History</h2>
-      {history.length === 0 ? (
-        <p>No historical transactions yet.</p>
+
+      <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
+        <label>
+          Status
+          <select value={historyStatus} onChange={(e) => setHistoryStatus(e.target.value)}>
+            <option value="all">All</option>
+            <option value="completed">Completed</option>
+            <option value="rejected">Rejected</option>
+            <option value="withdrawn">Withdrawn</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </label>
+        <label>
+          Sort
+          <select value={historySort} onChange={(e) => setHistorySort(e.target.value)}>
+            <option value="newest">Newest first</option>
+            <option value="price">Price high → low</option>
+            <option value="title">Title A–Z</option>
+          </select>
+        </label>
+      </div>
+
+      {filteredHistory.length === 0 ? (
+        <p>No historical transactions match.</p>
       ) : (
         <ul style={{ listStyle: 'none', padding: 0 }}>
-          {history.map((t) => (
+          {filteredHistory.map((t) => (
             <li key={t.id} style={{ border: '1px solid #ddd', borderRadius: 8, padding: 12, marginBottom: 8 }}>
               <Link to={`/transactions/${t.id}`}>{t.listingSnapshot?.title ?? t.listingId}</Link>{' '}
               <StatusBadge status={t.status} expired={t.expired} overdue={t.overdue} />

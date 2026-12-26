@@ -1,56 +1,102 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { fetchTransactions } from '../api/transactions';
-import TransactionSummary from '../components/TransactionSummary';
 
-export default function Transactions() {
-  const { activeUser } = useUser();
-  const [params, setParams] = useSearchParams();
-  const provider = activeUser.roles.includes('provider');
-  const role = provider && params.get('role') === 'provider' ? 'provider' : 'consumer';
-  const page = Math.max(1, parseInt(params.get('page'), 10) || 1);
+function StatusBadge({ status, expired, overdue }) {
   return (
-    <main className="transactions">
-      <h1>Transactions</h1>
-      <nav>
-        <button aria-pressed={role === 'consumer'} onClick={() => setParams({ role: 'consumer' })}>Outgoing</button>
-        {provider && <button aria-pressed={role === 'provider'} onClick={() => setParams({ role: 'provider' })}>Incoming</button>}
-      </nav>
-      <RequestList key={[activeUser.id, role, page].join(':')} userId={activeUser.id}
-        role={role} page={page} changePage={next => setParams({ role, page: String(next) })} />
-    </main>
+    <span style={{ padding: '2px 8px', borderRadius: 12, border: '1px solid #999', fontSize: 12 }}>
+      {status}
+      {expired ? ' • expired' : ''}
+      {overdue ? ' • overdue' : ''}
+    </span>
   );
 }
 
-function RequestList({ userId, role, page, changePage }) {
-  const [result, setResult] = useState(null);
-  const [attempt, setAttempt] = useState(0);
+export default function Transactions() {
+  const { activeUser } = useUser();
+  const [tab, setTab] = useState('outgoing');
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   useEffect(() => {
+    if (!activeUser) return;
     let cancelled = false;
-    fetchTransactions(userId, role, page)
-      .then(data => { if (!cancelled) setResult(data); })
-      .catch(error => { if (!cancelled) setResult({ error: error.message }); });
+    setLoading(true);
+    setError(null);
+
+    const role = tab === 'incoming' ? 'provider' : 'consumer';
+    fetchTransactions(activeUser.id, { role, page: 1, limit: 20 })
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res) ? res : res?.data ?? [];
+        setItems(list);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
     return () => { cancelled = true; };
-  }, [userId, role, page, attempt]);
-  if (!result) return <p role="status">Loading transactions…</p>;
-  if (result.error) return (
-    <div role="alert">{result.error} <button onClick={() => { setResult(null); setAttempt(attempt + 1); }}>Retry</button></div>
-  );
+  }, [activeUser?.id, tab]);
+
   return (
-    <>
-      {!result.data.length && <p>No requests to show.</p>}
-      {result.data.map(transaction => (
-        <article key={transaction.id}>
-          <TransactionSummary transaction={transaction} />
-          <Link to={'/transactions/' + transaction.id} state={{ role, page }}>View details</Link>
-        </article>
-      ))}
-      {(page > 1 || result.pagination.hasNextPage) && <nav>
-        <button disabled={page === 1} onClick={() => changePage(page - 1)}>Previous</button>
-        Page {page}
-        <button disabled={!result.pagination.hasNextPage} onClick={() => changePage(page + 1)}>Next</button>
-      </nav>}
-    </>
+    <main style={{ padding: 24, maxWidth: 1000, margin: '0 auto' }}>
+      <h1>Transactions</h1>
+
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        <button
+          type="button"
+          onClick={() => setTab('outgoing')}
+          style={{ fontWeight: tab === 'outgoing' ? 'bold' : 'normal' }}
+        >
+          Outgoing
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('incoming')}
+          style={{ fontWeight: tab === 'incoming' ? 'bold' : 'normal' }}
+        >
+          Incoming
+        </button>
+      </div>
+
+      {loading && <p>Loading transactions...</p>}
+      {error && (
+        <p style={{ color: 'red' }}>
+          {error}{' '}
+          <button type="button" onClick={() => setTab((t) => t)}>Retry</button>
+        </p>
+      )}
+      {!loading && !error && items.length === 0 && <p>No transactions in this view.</p>}
+
+      {!loading && !error && items.length > 0 && (
+        <ul style={{ listStyle: 'none', padding: 0 }}>
+          {items.map((t) => (
+            <li key={t.id} style={{ border: '1px solid #ddd', borderRadius: 8, padding: 12, marginBottom: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                <div>
+                  <h3 style={{ margin: '0 0 4px' }}>
+                    <Link to={`/transactions/${t.id}`}>
+                      {t.listingSnapshot?.title ?? t.listingId}
+                    </Link>
+                  </h3>
+                  <div style={{ fontSize: 13, color: '#555' }}>
+                    {t.requestDetails?.startDate} → {t.requestDetails?.endDate} • Qty {t.quantity} • Total {(t.totalPrice / 100).toFixed(2)} AZN
+                  </div>
+                  <div style={{ fontSize: 12, color: '#777' }}>
+                    {tab === 'incoming' ? `Consumer: ${t.consumerId}` : `Provider: ${t.providerId}`}
+                  </div>
+                </div>
+                <StatusBadge status={t.status} expired={t.expired} overdue={t.overdue} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
   );
 }
