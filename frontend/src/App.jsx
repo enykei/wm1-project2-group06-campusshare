@@ -2,6 +2,7 @@ import Transactions from './pages/Transactions';
 import TransactionDetail from './pages/TransactionDetail';
 import './transactions.css';
 import RequestConfig from './pages/RequestConfig';
+import Dashboard from './pages/Dashboard';
 import Favourites from './pages/Favourites';
 import ListingDetail from './pages/ListingDetail';
 import Discovery from './pages/Discovery';
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="/users/:id" element={<PublicProfile />} />
         <Route path="/favourites" element={<Favourites />} />
         <Route path="/transactions" element={<Transactions />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/transactions/:id" element={<TransactionDetail />} />
         <Route path="/discovery" element={<Discovery />} />
         <Route path="/listings/:id" element={<ListingDetail />} />
