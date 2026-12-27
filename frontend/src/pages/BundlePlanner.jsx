@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import {
   fetchListings,
   fetchListingAvailability,
   checkListingAvailability,
 } from '../api/listings';
+import { createTransaction } from '../api/transactions';
 import { rentalDays, formatAzn } from '../utils/pricing';
 
 async function fetchActiveListings() {
@@ -41,6 +43,9 @@ export default function BundlePlanner() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [checked, setChecked] = useState({ key: '', byId: {} });
+  const [submitting, setSubmitting] = useState(false);
+  const [results, setResults] = useState(null);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,12 +58,12 @@ export default function BundlePlanner() {
 
   const days = rentalDays(startDate, endDate);
   const ready = days > 0 && selectedIds.length > 0;
-  const requestKey = ready ? [startDate, endDate, ...selectedIds].join('|') : '';
+  const requestKey = ready ? [refresh, startDate, endDate, ...selectedIds].join('|') : '';
   const checking = ready && checked.key !== requestKey;
 
   useEffect(() => {
     if (!requestKey) return;
-    const [start, end, ...ids] = requestKey.split('|');
+    const [, start, end, ...ids] = requestKey.split('|');
     let cancelled = false;
     Promise.all(ids.map(async (id) => [id, await checkResource(id, start, end)]))
       .then((entries) => {
@@ -69,8 +74,62 @@ export default function BundlePlanner() {
 
   const selected = listings.filter((l) => selectedIds.includes(l.id));
   const total = selected.reduce((sum, l) => sum + (l.price ?? 0) * days, 0);
+  const okCount = results?.filter((r) => r.ok).length ?? 0;
+
+  async function handleSubmitAll() {
+    setSubmitting(true);
+    setResults(null);
+    const outcomes = [];
+
+    // One ordinary request per resource, so one failure does not stop the rest
+    for (const listing of selected) {
+      const result = checked.byId[listing.id];
+      const outcome = { listingId: listing.id, title: listing.title, ok: false };
+      if (!result?.available || !result.period) {
+        outcome.error = result?.reason ?? 'No matching availability period';
+      } else {
+        try {
+          const created = await createTransaction(
+            {
+              listingId: listing.id,
+              availabilityId: result.period.id,
+              quantity: 1,
+              requestDetails: { startDate, endDate },
+            },
+            activeUser.id
+          );
+          outcome.ok = true;
+          outcome.transactionId = (created?.data ?? created).id;
+        } catch (err) {
+          outcome.error = err.message;
+        }
+      }
+      outcomes.push(outcome);
+    }
+
+    setResults(outcomes);
+    // Keep only the failed resources selected, so a retry cannot duplicate requests
+    setSelectedIds(outcomes.filter((o) => !o.ok).map((o) => o.listingId));
+    setRefresh((n) => n + 1);
+    setSubmitting(false);
+
+    const items = outcomes
+      .filter((o) => o.ok)
+      .map(({ listingId, transactionId }) => ({ listingId, transactionId }));
+    if (items.length > 0) {
+      try {
+        localStorage.setItem(
+          `campusShare.bundle.${activeUser.id}.${items[0].transactionId}`,
+          JSON.stringify({ startDate, endDate, items })
+        );
+      } catch {
+        // Grouping is optional; the requests already exist on the server
+      }
+    }
+  }
 
   function toggleSelect(id) {
+    setResults(null);
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
@@ -91,8 +150,9 @@ export default function BundlePlanner() {
   return (
     <main style={{ padding: 24, maxWidth: 1100, margin: '0 auto' }}>
       <h1>Resource Bundle Planner</h1>
-      <p>Select resources, choose a common rental period and check availability.</p>
+      <p>Select resources, choose a common rental period, check availability and submit separate requests.</p>
 
+      <fieldset disabled={submitting} style={{ border: 0, padding: 0 }}>
       <section>
         <h2>1. Common rental period</h2>
         <label>
@@ -143,6 +203,30 @@ export default function BundlePlanner() {
               ))}
             </ul>
             <p><strong>Combined total:</strong> {formatAzn(total)}</p>
+          </>
+        )}
+      </section>
+      </fieldset>
+
+      <section>
+        <h2>4. Submit bundle</h2>
+        <button type="button" disabled={!ready || checking || submitting} onClick={handleSubmitAll}>
+          {submitting ? 'Submitting...' : 'Submit requests'}
+        </button>
+
+        {results && (
+          <>
+            <p><strong>{okCount} succeeded, {results.length - okCount} failed.</strong></p>
+            <ul>
+              {results.map((r) => (
+                <li key={r.listingId} style={{ color: r.ok ? 'green' : 'red' }}>
+                  {r.title}:{' '}
+                  {r.ok
+                    ? <>Created <Link to={`/transactions/${r.transactionId}`}>{r.transactionId}</Link></>
+                    : <>Failed: {r.error}</>}
+                </li>
+              ))}
+            </ul>
           </>
         )}
       </section>
