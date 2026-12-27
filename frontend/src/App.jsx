@@ -1,3 +1,4 @@
+import BundlePlanner from './pages/BundlePlanner';
 import Transactions from './pages/Transactions';
 import TransactionDetail from './pages/TransactionDetail';
 import './transactions.css';
@@ -58,6 +59,7 @@ export default function App() {
       <UserSwitcher />
 
       <Routes key={activeUser.id}>
+        <Route path="/bundle" element={<BundlePlanner />} />
         <Route path="/" element={<Home />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/users/:id" element={<PublicProfile />} />
