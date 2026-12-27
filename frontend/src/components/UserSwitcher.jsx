@@ -21,6 +21,10 @@ export default function UserSwitcher() {
         {activeUser.roles.includes('provider') && (
           <Link to="/provider">My Listings</Link>
         )}
+        {activeUser.roles.includes('consumer') && (
+          <Link to="/bundle">Bundle Planner</Link>
+        )}
+
       </nav>
 
       <label>
