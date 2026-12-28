@@ -13,6 +13,7 @@ export default function UserSwitcher() {
         <Link to="/profile">My Profile</Link>
         <Link to="/favourites">Favourites</Link>
         <Link to="/transactions">Transactions</Link>
+        <Link to="/wanted">Wanted Board</Link>
 
         {activeUser.roles.includes('consumer') && (
           <Link to="/discovery">Discover</Link>

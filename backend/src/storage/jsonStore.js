@@ -21,9 +21,18 @@ export async function persist(file, data) {
 }
 
 export function emptyData(scenario, clock) {
-  return { metadata: { scenario, schemaVersion: 1, initializedAt: clock().toISOString() },
-    users: [], categories: [], listings: [], availability: [], transactions: [], reviews: [],
-    ...(scenario === 'skill-swap' ? { skills: [] } : {}) };
+  return {
+    metadata: { scenario, schemaVersion: 1, initializedAt: clock().toISOString() },
+    users: [],
+    categories: [],
+    listings: [],
+    availability: [],
+    transactions: [],
+    reviews: [],
+    wantedRequests: [],
+    wantedResponses: [],
+    ...(scenario === 'skill-swap' ? { skills: [] } : {}),
+  };
 }
 
 export async function openStore({ file, scenario, clock, seed = emptyData, save = persist }) {
@@ -62,7 +71,6 @@ export async function openStore({ file, scenario, clock, seed = emptyData, save 
     },
   };
 }
-
 
 function validateReferences(db, file) {
   const collections = ['users', 'categories', 'listings', 'availability', 'transactions', 'reviews'];
