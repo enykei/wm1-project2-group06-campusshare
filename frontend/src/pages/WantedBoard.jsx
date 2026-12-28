@@ -1,10 +1,13 @@
 import { useEffect, useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
-import { fetchCategories } from '../api/listings';
+import { fetchCategories, fetchListings } from '../api/listings';
 import {
   fetchWantedRequests,
   createWantedRequest,
   updateWantedRequest,
+  submitWantedResponse,
+  acceptWantedResponse,
 } from '../api/wanted';
 
 const EMPTY_FORM = {
@@ -17,9 +20,10 @@ const EMPTY_FORM = {
 };
 
 export default function WantedBoard() {
-  const { activeUser } = useUser();
+  const { activeUser, users } = useUser();
   const [requests, setRequests] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(null);
@@ -31,9 +35,17 @@ export default function WantedBoard() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
 
+  const [responseFor, setResponseFor] = useState(null);
+  const [respListingId, setRespListingId] = useState('');
+  const [respMessage, setRespMessage] = useState('');
+  const [respError, setRespError] = useState(null);
+
   useEffect(() => {
     fetchCategories()
       .then((res) => setCategories(Array.isArray(res) ? res : res?.data ?? []))
+      .catch(() => {});
+    fetchListings({ limit: 100, status: 'active' })
+      .then((res) => setListings(Array.isArray(res) ? res : res?.data ?? []))
       .catch(() => {});
   }, []);
 
@@ -63,6 +75,11 @@ export default function WantedBoard() {
     categories.forEach((c) => { map[c.id] = c.name; });
     return map;
   }, [categories]);
+
+  const myListings = useMemo(
+    () => listings.filter((l) => l.providerId === activeUser?.id && l.status === 'active'),
+    [listings, activeUser?.id]
+  );
 
   function validateForm() {
     if (!form.title.trim()) return 'Title is required.';
@@ -130,6 +147,39 @@ export default function WantedBoard() {
   async function handleClose(id) {
     try {
       await updateWantedRequest(id, { status: 'closed' }, activeUser.id);
+      await loadRequests();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function openResponse(req) {
+    setResponseFor(req.id);
+    setRespListingId('');
+    setRespMessage('');
+    setRespError(null);
+  }
+
+  async function submitResponse(e) {
+    e.preventDefault();
+    setRespError(null);
+    if (!respListingId) { setRespError('Choose one of your active listings.'); return; }
+    try {
+      await submitWantedResponse(
+        responseFor,
+        { listingId: respListingId, message: respMessage.trim() || undefined },
+        activeUser.id
+      );
+      setResponseFor(null);
+      await loadRequests();
+    } catch (err) {
+      setRespError(err.message);
+    }
+  }
+
+  async function handleAccept(requestId, responseId) {
+    try {
+      await acceptWantedResponse(requestId, responseId, activeUser.id);
       await loadRequests();
     } catch (err) {
       setError(err.message);
@@ -227,6 +277,7 @@ export default function WantedBoard() {
           <ul style={{ listStyle: 'none', padding: 0 }}>
             {requests.map((r) => {
               const isAuthor = r.authorId === activeUser.id;
+              const isProvider = activeUser.roles?.includes('provider');
               return (
                 <li key={r.id} style={{ border: '1px solid #ddd', borderRadius: 8, padding: 16, marginBottom: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
@@ -239,7 +290,7 @@ export default function WantedBoard() {
                         {r.maxBudget != null ? `Max ${(r.maxBudget / 100).toFixed(2)} AZN` : 'No max budget'}
                       </div>
                       <div style={{ fontSize: 12, color: '#777', marginTop: 4 }}>
-                        Status: <strong>{r.status}</strong>
+                        Posted by {users.find((u) => u.id === r.authorId)?.name ?? r.authorId} • Status: <strong>{r.status}</strong>
                       </div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -249,8 +300,64 @@ export default function WantedBoard() {
                           <button type="button" onClick={() => handleClose(r.id)}>Close</button>
                         </>
                       )}
+                      {!isAuthor && r.status === 'open' && isProvider && (
+                        <button type="button" onClick={() => openResponse(r)}>Respond with listing</button>
+                      )}
                     </div>
                   </div>
+
+                  {responseFor === r.id && (
+                    <form onSubmit={submitResponse} style={{ marginTop: 12, padding: 12, border: '1px solid #ccc', borderRadius: 6 }}>
+                      <h4 style={{ marginTop: 0 }}>Respond to this request</h4>
+                      <label>
+                        Your listing
+                        <select value={respListingId} onChange={(e) => setRespListingId(e.target.value)}>
+                          <option value="">Select a listing</option>
+                          {myListings.map((l) => (
+                            <option key={l.id} value={l.id}>{l.title}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label style={{ display: 'block', marginTop: 8 }}>
+                        Message (optional)
+                        <textarea value={respMessage} onChange={(e) => setRespMessage(e.target.value)} />
+                      </label>
+                      {respError && <p style={{ color: 'red' }}>{respError}</p>}
+                      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                        <button type="submit">Send response</button>
+                        <button type="button" onClick={() => setResponseFor(null)}>Cancel</button>
+                      </div>
+                    </form>
+                  )}
+
+                  {(r.responses?.length ?? 0) > 0 && (
+                    <div style={{ marginTop: 12 }}>
+                      <strong>Responses ({r.responses.length})</strong>
+                      <ul>
+                        {r.responses.map((resp) => {
+                          const listing = listings.find((l) => l.id === resp.listingId);
+                          return (
+                            <li key={resp.id} style={{ fontSize: 13 }}>
+                              <Link to={`/listings/${resp.listingId}`}>
+                                {listing?.title ?? resp.listingId}
+                              </Link>{' '}
+                              by {users.find((u) => u.id === resp.providerId)?.name ?? resp.providerId}
+                              {resp.message ? ` — ${resp.message}` : ''}
+                              {isAuthor && r.status === 'open' && (
+                                <button
+                                  type="button"
+                                  style={{ marginLeft: 8 }}
+                                  onClick={() => handleAccept(r.id, resp.id)}
+                                >
+                                  Accept
+                                </button>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
                 </li>
               );
             })}
