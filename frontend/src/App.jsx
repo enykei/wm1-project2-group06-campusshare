@@ -2,6 +2,7 @@ import BundlePlanner from './pages/BundlePlanner';
 import Transactions from './pages/Transactions';
 import TransactionDetail from './pages/TransactionDetail';
 import './transactions.css';
+import WantedBoard from './pages/WantedBoard';
 import RequestConfig from './pages/RequestConfig';
 import Dashboard from './pages/Dashboard';
 import Favourites from './pages/Favourites';
@@ -61,6 +62,7 @@ export default function App() {
       <Routes key={activeUser.id}>
         <Route path="/bundle" element={<BundlePlanner />} />
         <Route path="/" element={<Home />} />
+        <Route path="/wanted" element={<WantedBoard />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/users/:id" element={<PublicProfile />} />
         <Route path="/favourites" element={<Favourites />} />
