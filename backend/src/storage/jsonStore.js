@@ -31,6 +31,8 @@ export function emptyData(scenario, clock) {
     reviews: [],
     wantedRequests: [],
     wantedResponses: [],
+    conversations: [],
+    messages: [],
     ...(scenario === 'skill-swap' ? { skills: [] } : {}),
   };
 }

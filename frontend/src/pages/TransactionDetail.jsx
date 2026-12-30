@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { createConversation } from '../api/messaging';
 import { useUser } from '../context/UserContext';
 import { fetchTransactionById, updateTransactionStatus } from '../api/transactions';
 import { fetchReviewsByTransaction, createReview, updateReview } from '../api/reviews';
@@ -26,6 +27,8 @@ function Request({ id, userId }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const navigate = useNavigate();
+  const [chatError, setChatError] = useState('');
   useEffect(() => {
     let cancelled = false;
     fetchTransactionById(id, userId)
@@ -59,10 +62,25 @@ function Request({ id, userId }) {
       setBusy(false);
     }
   }
+  async function messageCounterparty() {
+    setChatError('');
+    const { consumerId, providerId, listingId } = transaction;
+    try {
+      const { data } = await createConversation(
+        { participantId: consumerId === userId ? providerId : consumerId, listingId, transactionId: id },
+        userId,
+      );
+      navigate(`/messages/${data.id}`);
+    } catch (err) {
+      setChatError(err.message);
+    }
+  }
   return (
     <article>
       {message && <p role="alert">{message}</p>}
       <TransactionSummary transaction={transaction} detailed />
+      <button type="button" onClick={messageCounterparty}>Message counterparty</button>
+      {chatError && <p role="alert">{chatError}</p>}
       {transaction.expired && (
   <p>
     {transaction.status === 'pending'

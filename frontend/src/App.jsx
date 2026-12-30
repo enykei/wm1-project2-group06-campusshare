@@ -1,3 +1,5 @@
+import Messages from './pages/Messages';
+import ConversationDetail from './pages/ConversationDetail';
 import BundlePlanner from './pages/BundlePlanner';
 import Transactions from './pages/Transactions';
 import TransactionDetail from './pages/TransactionDetail';
@@ -76,6 +78,8 @@ export default function App() {
         <Route path="/provider/listings" element={<ProviderListings />} />
         <Route path="/provider/listings/new" element={<ListingForm />} />
         <Route path="/provider/listings/:id/edit" element={<ListingForm />} />
+        <Route path="/messages" element={<Messages />} />
+        <Route path="/messages/:id" element={<ConversationDetail />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </>
