@@ -1,8 +1,29 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { fetchConversations } from '../api/messaging';
 import { useUser } from '../context/UserContext';
 
 export default function UserSwitcher() {
   const { users, activeUser, selectUser } = useUser();
+  const { pathname } = useLocation();
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = () => {
+      fetchConversations(activeUser.id)
+        .then(({ data }) => {
+          if (!cancelled) setUnread(data.reduce((sum, c) => sum + c.unreadCount, 0));
+        })
+        .catch(() => {});
+    };
+    refresh();
+    window.addEventListener('messages-read', refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('messages-read', refresh);
+    };
+  }, [activeUser.id, pathname]);
 
   return (
     <header className="account-bar">
@@ -14,7 +35,7 @@ export default function UserSwitcher() {
         <Link to="/favourites">Favourites</Link>
         <Link to="/transactions">Transactions</Link>
         <Link to="/wanted">Wanted Board</Link>
-        <Link to="/messages">Messages</Link>
+        <Link to="/messages">Messages{unread > 0 ? ` (${unread})` : ''}</Link>
 
         {activeUser.roles.includes('consumer') && (
           <Link to="/discovery">Discover</Link>

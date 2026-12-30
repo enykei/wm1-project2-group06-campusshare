@@ -1,6 +1,7 @@
 import FavouriteButton from '../components/FavouriteButton';
 import { useEffect, useState, useMemo } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { createConversation } from '../api/messaging';
 import { fetchListingById, fetchCategories, fetchListingAvailability } from '../api/listings';
 import { fetchReviewsByListing } from '../api/reviews';
 import { useUser } from '../context/UserContext';
@@ -8,6 +9,9 @@ import { useUser } from '../context/UserContext';
 export default function ListingDetail() {
   const { id } = useParams();
   const { activeUser } = useUser();
+  const navigate = useNavigate();
+  const [startingChat, setStartingChat] = useState(false);
+  const [chatError, setChatError] = useState('');
 
   const [listing, setListing] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -44,6 +48,21 @@ export default function ListingDetail() {
 
     return () => { cancelled = true; };
   }, [id]);
+
+  async function messageProvider() {
+    setChatError('');
+    setStartingChat(true);
+    try {
+      const { data } = await createConversation(
+        { participantId: listing.providerId, listingId: listing.id },
+        activeUser.id,
+      );
+      navigate(`/messages/${data.id}`);
+    } catch (err) {
+      setChatError(err.message);
+      setStartingChat(false);
+    }
+  }
 
   const averageRating = useMemo(() => {
     if (!reviews.length) return null;
@@ -121,6 +140,14 @@ export default function ListingDetail() {
       <div style={{ margin: '16px 0' }}>
         <strong>Provider:</strong>{' '}
         <Link to={`/users/${listing.providerId}`}>{listing.providerId}</Link>
+        {!isOwnListing && (
+          <div style={{ marginTop: 12 }}>
+            <button type="button" onClick={messageProvider} disabled={startingChat}>
+              {startingChat ? 'Opening chat...' : 'Message provider'}
+            </button>
+            {chatError && <p role="alert">{chatError}</p>}
+          </div>
+        )}
       </div>
 
       <section style={{ margin: '20px 0', padding: 16, border: '1px solid #ddd', borderRadius: 8 }}>

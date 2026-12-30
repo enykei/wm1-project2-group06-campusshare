@@ -21,7 +21,14 @@ function Thread({ id }) {
   useEffect(() => {
     let cancelled = false;
     fetchMessages(id, activeUser.id)
-      .then((res) => { if (!cancelled) setMessages(res.data); })
+      .then((res) => {
+        if (cancelled) return undefined;
+        setMessages(res.data);
+        // A failed read receipt should not hide the thread.
+        return markConversationRead(id, activeUser.id)
+          .then(() => window.dispatchEvent(new Event('messages-read')))
+          .catch(() => {});
+      })
       .catch((err) => { if (!cancelled) setError(err.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
